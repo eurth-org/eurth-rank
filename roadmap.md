@@ -6,7 +6,7 @@ Three parts: what comes next, what each release added (newest first), and what's
 
 ## Where to pick up
 
-**28 November 2026.** Version 0.2.2 is built against @eurth/style 1.11.0 and its handbook: everything the suite asks of a tool is in place, and the shared tests' "Adopted" checks pass. Check (types, pages and components), build, tests, the accessibility check and the smoke test all pass locally, and CI is green with Lighthouse. Nothing is deployed, and nothing will be until the launch workflow runs on 19 December. The three open questions are settled (see 0.2.1 and "Not planned"), and Rank's fields are proposed to @eurth/profile (eurth-org/eurth-profile#5, waiting for review). The next step is the first item under "Next".
+**28 November 2026.** Version 0.2.2 is built against @eurth/style 1.11.0 and its handbook: everything the suite asks of a tool is in place, and the shared tests' "Adopted" checks pass. Check (types, pages and components), build, tests, the accessibility check and the smoke test all pass locally, and CI is green with Lighthouse. Nothing is deployed, and nothing will be until the launch workflow runs on 19 December. The three open questions are settled (see 0.2.1 and "Not planned"), and Rank's fields are in @eurth/profile's schema (eurth-org/eurth-profile#5, merged on 28 November, for its next release). The next step is the first item under "Next".
 
 Worth knowing before you start:
 
@@ -19,8 +19,7 @@ Worth knowing before you start:
 ### Before the door opens
 
 1. **Try it by hand on a phone and with a screen reader.** The automated checks pass; nobody has used it yet.
-2. **Follow eurth-org/eurth-profile#5**: each rank's `code`, `grade` and `abbr`, proposed for @eurth/profile 1.1.0. Rank writes them already and nothing waits on the merge; when it lands, the nightly run brings the new types in by itself.
-3. **Launch**: the workflow starts at 22:30 UTC on 19 December. If it hasn't started by 22:45 UTC, start it by hand. After the door, delete `launch.yml`.
+2. **Launch**: the workflow starts at 22:30 UTC on 19 December. If it hasn't started by 22:45 UTC, start it by hand. After the door, delete `launch.yml`.
 
 ### After launch
 
@@ -34,7 +33,7 @@ Worth knowing before you start:
 ### 0.2.2, 28 November 2026 (built, not yet live)
 
 - **The profile section is small, as the profile asks.** The whole design lives in the section's `link`; the section no longer carries a second copy of it. Only a force too big for a link keeps its design in the section, since the file is then the only place it is kept. A section is read back from its design if it has one, else from its link, else from its names.
-- **Proposed to @eurth/profile** (eurth-org/eurth-profile#5): each rank's `code`, `grade` and `abbr`, so the schema describes what Rank writes for Wiki and Card to read.
+- **In @eurth/profile's schema** (eurth-org/eurth-profile#5, merged the same day): each rank's `code`, `grade` and `abbr`, so the schema describes what Rank writes for Wiki and Card to read. The types arrive with the package's next release, on the nightly run.
 
 ### 0.2.1, 28 November 2026 (built, not yet live)
 
