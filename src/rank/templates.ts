@@ -1,7 +1,8 @@
 /**
  * Ready-made ladders to start from. Each follows a pattern real forces use, so it feels right,
  * but the nations are invented and every device is our own drawing: nothing here copies a real
- * nation's insignia line for line.
+ * nation's insignia line for line. Each template says which real forces its pattern comes from,
+ * for anyone who wants the real thing.
  *
  * A row is a rank: its NATO code, name, abbreviation, where it is worn (s for shoulder, l for
  * sleeve, c for collar) and its elements in the short form codec.ts reads ("c1p2": a crown above
@@ -29,6 +30,11 @@ export interface Template {
   name: string;
   /** What marks the pattern out, in a sentence. */
   note: string;
+  /**
+   * The real forces the pattern comes from, as the end of "The pattern of …". The templates
+   * themselves stay invented: this is where to look for the real thing.
+   */
+  from: string;
   force: Force;
 }
 
@@ -315,11 +321,11 @@ const sanctuary = cleanForce({
 
 /** The ladders on the Templates page, in the order they are shown. */
 export const templates: Template[] = [
-  { id: 'commonwealth', name: 'Commonwealth pattern', note: 'Crowns and pips on the shoulder, chevrons that point down, and gold rings with a curl on a naval officer’s sleeve.', force: aldermoor },
-  { id: 'american', name: 'American pattern', note: 'Bars, then a leaf and an eagle (here a wreath and the national emblem), then stars; chevrons point up, with rockers beneath.', force: calloway },
-  { id: 'continental', name: 'Continental pattern', note: 'Stars above a wreath on braided shoulder boards, and an air force that wears its rank on the collar.', force: veldmark },
-  { id: 'eastern', name: 'Eastern pattern', note: 'Everything on the shoulder board: stripes across it for the grade, stars for the rank, and one big star for a marshal.', force: korsava },
-  { id: 'small', name: 'A coast guard and a gendarmerie', note: 'Two branches that are neither army, navy nor air force, for a small state that needs neither tanks nor carriers.', force: sanctuary },
+  { id: 'commonwealth', name: 'Commonwealth pattern', note: 'Crowns and pips on the shoulder, chevrons that point down, and gold rings with a curl on a naval officer’s sleeve.', from: 'the British Army, the Royal Navy and the Royal Air Force, and of Australia and New Zealand after them', force: aldermoor },
+  { id: 'american', name: 'American pattern', note: 'Bars, then a leaf and an eagle (here a wreath and the national emblem), then stars; chevrons point up, with rockers beneath.', from: 'the armed forces of the United States', force: calloway },
+  { id: 'continental', name: 'Continental pattern', note: 'Stars above a wreath on braided shoulder boards, and an air force that wears its rank on the collar.', from: 'Germany and its neighbours: stars and oak leaves on the shoulder today, rank on the collar in the air forces of the last century', force: veldmark },
+  { id: 'eastern', name: 'Eastern pattern', note: 'Everything on the shoulder board: stripes across it for the grade, stars for the rank, and one big star for a marshal.', from: 'the Soviet armed forces, kept by Russia and most of the former Soviet republics', force: korsava },
+  { id: 'small', name: 'A coast guard and a gendarmerie', note: 'Two branches that are neither army, navy nor air force, for a small state that needs neither tanks nor carriers.', from: 'no one force: the coast guard borrows naval rings, the gendarmerie the braid bars of the French', force: sanctuary },
 ];
 
 export const templateById = (id: string): Template | undefined => templates.find((template) => template.id === id);

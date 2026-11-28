@@ -6,7 +6,7 @@ Three parts: what comes next, what each release added (newest first), and what's
 
 ## Where to pick up
 
-**28 November 2026.** Version 0.2.0 is built against @eurth/style 1.11.0 and its handbook: everything the suite asks of a tool is in place, and the shared tests' "Adopted" checks pass. Check (types, pages and components), build, tests (146), the accessibility check and the smoke test all pass locally. Nothing is deployed, and nothing will be until the launch workflow runs on 19 December. The next step is the first item under "Next".
+**28 November 2026.** Version 0.2.1 is built against @eurth/style 1.11.0 and its handbook: everything the suite asks of a tool is in place, and the shared tests' "Adopted" checks pass. Check (types, pages and components), build, tests, the accessibility check and the smoke test all pass locally, and CI is green with Lighthouse. Nothing is deployed, and nothing will be until the launch workflow runs on 19 December. The three open questions are settled (see 0.2.1 and "Not planned"). The next step is the first item under "Next".
 
 Worth knowing before you start:
 
@@ -20,11 +20,7 @@ Worth knowing before you start:
 
 1. **Try it by hand on a phone and with a screen reader.** The automated checks pass; nobody has used it yet.
 2. **Propose Rank's extra keys to @eurth/profile**, so the schema describes them: on each rank `code`, `grade` and `abbr`; on the section `format` and `design`. The schema allows them already, so nothing is blocked.
-3. **Stijn's three questions** (none blocks the launch):
-   - The wiki export is a plain wikitable per branch and one comparison table. If IIWiki has rank templates you would rather fill, say which.
-   - The templates are "in the pattern of" (Commonwealth, American, Continental, Eastern) with invented nations and our own drawings. Say so if you want named real armies instead.
-   - The devices (pip, star, crown, wreath) are drawn in code, as the brief asks ("SVG of our own"). For Arms you preferred real art from Wikimedia Commons over drawn animals. These are plain geometric shapes, but say so if you want the crown and wreath taken from Commons too.
-4. **Launch**: the workflow starts at 22:30 UTC on 19 December. If it hasn't started by 22:45 UTC, start it by hand. After the door, delete `launch.yml`.
+3. **Launch**: the workflow starts at 22:30 UTC on 19 December. If it hasn't started by 22:45 UTC, start it by hand. After the door, delete `launch.yml`.
 
 ### After launch
 
@@ -34,6 +30,14 @@ Worth knowing before you start:
 - Rank on headgear and on the chest, for forces that wear it there.
 
 ## Releases
+
+### 0.2.1, 28 November 2026 (built, not yet live)
+
+Stijn left three open questions to judgement. What was decided, and why:
+
+- **The devices stay our own drawings**, as the brief asks. A pip, a star, a crown and a wreath are plain shapes that must take any metal, gain an outline on pale cloth and shrink to fit a stack, and a drawing in code does all three; a picture from elsewhere would also put a licence and a credit inside every insignia a visitor uploads to their wiki. The one drawing that fell short was the crown, so it is redrawn: five points with a ball on each and a band set with three stones.
+- **The wiki export stays plain wikitables.** They need no template, so they work on IIWiki and on any other MediaWiki as they are. IIWiki could not be checked for rank templates of its own (it turns automated visits away), and a table that leans on a template the wiki may not have is worse than one that leans on nothing.
+- **The templates stay invented nations**, and each now says which real forces its pattern comes from, on its tile. A named real army would promise an accuracy our own drawings don't have; "the pattern of the British Army" tells a worldbuilder where to look for the real thing without claiming to be it.
 
 ### 0.2.0, 28 November 2026 (built, not yet live)
 
@@ -67,7 +71,9 @@ Brought in line with the handbook of @eurth/style 1.11.0, which had gained dutie
 
 ## Not planned
 
-- **Real nations' insignia, copied.** Rank is for fiction. The templates follow real patterns so a ladder feels right, but the drawings are our own and the nations are invented.
+- **Real nations' insignia, copied, or templates named for real armies.** Rank is for fiction. The templates follow real patterns so a ladder feels right, and say which forces each pattern comes from, but the drawings are our own and the nations are invented.
+- **Devices taken from picture libraries.** Rank's devices are plain shapes drawn in code, so they take any metal and any cloth and carry no licence into a visitor's wiki. (Figurative art is another matter: the nation's own arms come from its profile.)
+- **Wiki templates in the export.** The wikitext is plain tables, which work on any wiki. If IIWiki turns out to have rank templates worth filling, that would be a second format beside this one, not a replacement.
 - **Medals, ribbons, badges and uniforms.** Rank draws rank insignia only. They would each be a tool of their own.
 - **Orders of battle and unit charts.** Who commands what is a different question from who outranks whom.
 - **Accounts, or forces kept on a server.** A design lives in its link or its profile file; nothing is stored.

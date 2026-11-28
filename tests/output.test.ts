@@ -373,9 +373,12 @@ describe('the templates', () => {
   it('are whole: named, coded, in order, and free of anything the checks would flag', async () => {
     const { checkForce } = await import('../src/rank/validate');
     expect(templates.map((t) => t.id)).toEqual(['commonwealth', 'american', 'continental', 'eastern', 'small']);
-    for (const { id, force, name, note } of templates) {
+    for (const { id, force, name, note, from } of templates) {
       expect(name.length).toBeGreaterThan(5);
       expect(note.length).toBeGreaterThan(40);
+      // Where the pattern comes from reads on after "The pattern of", and the page adds the full stop.
+      expect(from.length, id).toBeGreaterThan(20);
+      expect(from.endsWith('.'), id).toBe(false);
       expect(force.nation.length, id).toBeGreaterThan(3);
       expect(checkForce(force), id).toEqual([]);
       for (const branch of force.branches) {

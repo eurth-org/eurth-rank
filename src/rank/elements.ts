@@ -51,9 +51,18 @@ export const STAR = 30 * BIG;
 export const star = (paint: Paint): string => big(polygon(starPoints(5, 15, 5.9), paint));
 
 export const CROWN = { width: 42 * BIG, height: 36 * BIG };
-/** A crown: three points with a ball on each, on a band. */
+/**
+ * A crown: five points with a ball on each, the middle one tallest, on a band set with three
+ * stones. The stones are cut out of the band, so the cloth shows through them.
+ */
 export const crown = (paint: Paint): string =>
-  big(`<g ${filled(paint)}><path d="M-17 7L-20 -7L-10 1L0 -12L10 1L20 -7L17 7Z"/><rect x="-17" y="10" width="34" height="6" rx="1.5"/><circle cx="-20" cy="-9.5" r="2.8"/><circle cy="-14.8" r="2.8"/><circle cx="20" cy="-9.5" r="2.8"/></g>`);
+  big(
+    `<g ${filled(paint)}>` +
+      `<path d="M-17 6.5L-20.5 -6L-13.4 -0.8L-9.6 -10L-4.8 -1.6L0 -13L4.8 -1.6L9.6 -10L13.4 -0.8L20.5 -6L17 6.5Z"/>` +
+      `<path fill-rule="evenodd" d="M-17 9.5H17V16H-17ZM-9.5 10.9L-11.4 12.75L-9.5 14.6L-7.6 12.75ZM0 10.6L-2.2 12.75L0 14.9L2.2 12.75ZM9.5 10.9L7.6 12.75L9.5 14.6L11.4 12.75Z"/>` +
+      `<circle cx="-20.7" cy="-8.2" r="2.3"/><circle cx="-9.6" cy="-12.3" r="2.3"/><circle cy="-15.4" r="2.6"/><circle cx="9.6" cy="-12.3" r="2.3"/><circle cx="20.7" cy="-8.2" r="2.3"/>` +
+      `</g>`,
+  );
 
 export const WREATH = { width: 58 * BIG, height: 48 * BIG };
 /**
