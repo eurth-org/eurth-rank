@@ -3,19 +3,19 @@
  * nation from one Eurth tool to the next. Rank owns this one section and touches no other;
  * reading, checking, merging and saving the file itself is @eurth/profile's work.
  *
- * The section has two halves:
+ * The section is small, as the profile asks of every tool:
  *
- * - What the other tools read, as @eurth/profile defines it: `branches` (names) and `ranks`
- *   (`name` and `branch`, highest first), with `link` and `summary`. Rank adds each rank's
- *   `code`, `grade` and `abbr` beside its name.
- * - The design itself, so the file can bring it back for editing: `format` and `design`, the
- *   same compact form the link carries. The profile schema lets a section carry keys of its own,
- *   and these are Rank's.
+ * - What the other tools read: `branches` (names) and `ranks` (`name` and `branch`, highest
+ *   first, with each rank's `code`, `grade` and `abbr`), beside `link` and `summary`.
+ * - The whole design lives in `link`, which brings it back for editing. Only a force too big for
+ *   a link carries its design in the section as well (`format` and `design`, the same compact
+ *   form the link holds): the profile file is where a big design is kept, and without this it
+ *   would come back as names alone.
  *
  * Keys in the section that this version doesn't know are kept as they were.
  */
 import { summarise } from './describe';
-import { forceLink, packForce, unpackForce } from './link';
+import { forceFromSearch, forceLink, packForce, unpackForce } from './link';
 import { blankBranch, cleanForce, cleanText, codes, grades, MAX_NAME, type BranchKind, type Code, type Force, type Grade } from './model';
 import { usualInsignia } from './nato';
 
@@ -41,7 +41,7 @@ export interface RankSection {
   ranks?: RankEntry[];
   /** The version of `design`. */
   format?: number;
-  /** The whole design, packed as the link packs it. */
+  /** The whole design, packed as the link packs it: only for a force too big for its link. */
   design?: unknown[];
   [key: string]: unknown;
 }
@@ -67,7 +67,8 @@ export function toSection(force: Force, options: SectionOptions = {}): RankSecti
     }
   }
   const base = options.base ?? 'https://rank.eurth.org/';
-  const link = forceLink(force, base) ?? base;
+  const fits = forceLink(force, base);
+  const link = fits ?? base;
   const section: RankSection = { ...kept };
   if (/^https:\/\/[!-~]+$/.test(link) && link.length <= 4000) section.link = link;
   section.summary = summarise(force);
@@ -83,8 +84,12 @@ export function toSection(force: Force, options: SectionOptions = {}): RankSecti
       })),
     )
     .slice(0, 200);
-  section.format = DESIGN_FORMAT;
-  section.design = packForce(force);
+  // The link is the save. Where it can't be (too big a force, or an address a profile won't take),
+  // the design rides in the section so the file still brings everything back.
+  if (fits === null || section.link === undefined) {
+    section.format = DESIGN_FORMAT;
+    section.design = packForce(force);
+  }
   return section;
 }
 
@@ -103,7 +108,7 @@ export function kindFromName(name: string): BranchKind {
 
 /**
  * The force in a section, or null when there is nothing to read. A section with a design gives
- * the design back. One with only names (written by hand, say, or by another tool) still gives a
+ * the design back; one with a link that holds a force gives that. One with only names (written by hand, say, or by another tool) still gives a
  * ladder: the names in their branches, each with the usual insignia for its code. Whatever is
  * there is cleaned like any other input.
  */
@@ -113,6 +118,14 @@ export function fromSection(section: unknown, nation = ''): Force | null {
   if (hasDesign(s) && !(typeof s.format === 'number' && s.format > DESIGN_FORMAT)) {
     const force = unpackForce(s.design);
     if (force) return force.nation ? force : { ...force, nation: cleanText(nation, 60) };
+  }
+  if (typeof s.link === 'string') {
+    try {
+      const force = forceFromSearch(new URL(s.link).search);
+      if (force?.branches.length) return force.nation ? force : { ...force, nation: cleanText(nation, 60) };
+    } catch {
+      // Not an address: the names below are what is left.
+    }
   }
   const names = Array.isArray(s.branches) ? s.branches.filter((b): b is string => typeof b === 'string') : [];
   const entries = Array.isArray(s.ranks) ? s.ranks.filter((r): r is RankEntry => typeof r === 'object' && r !== null && typeof r.name === 'string') : [];

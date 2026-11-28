@@ -237,25 +237,43 @@ describe('a force in its link', () => {
 });
 
 describe('the profile’s rank section', () => {
-  it('carries names for other tools and the design for coming back', () => {
+  it('carries names for other tools, and the whole design in its link', () => {
     const section = toSection(aldermoor);
     expect(section.branches).toEqual(['Army', 'Navy', 'Air Force']);
     expect(section.ranks).toHaveLength(rankCount(aldermoor));
     expect(section.ranks![0]).toEqual({ name: 'Field Marshal', branch: 'Army', code: 'OF-10', grade: 'officer', abbr: 'FM' });
-    expect(section.format).toBe(DESIGN_FORMAT);
     expect(section.link).toBe(forceLink(aldermoor));
     expect(section.summary).toMatch(/^The armed forces of Aldermoor have three branches/);
     expect(section).not.toHaveProperty('updated');
-    expect(hasDesign(section)).toBe(true);
+    // A section stays small: the design is in the link, not beside it.
+    expect(section).not.toHaveProperty('design');
+    expect(section).not.toHaveProperty('format');
+    expect(hasDesign(section)).toBe(false);
+    expect(Object.keys(section).sort()).toEqual(['branches', 'link', 'ranks', 'summary']);
     expect(fromSection(section)).toEqual(aldermoor);
     expect(fromSection(JSON.parse(JSON.stringify(section)))).toEqual(aldermoor);
+  });
+
+  it('reads a design before a link, and a link before names', () => {
+    const calloway = templateById('american')!.force;
+    const section = toSection(aldermoor);
+    expect(fromSection({ ...section, format: DESIGN_FORMAT, design: packForce(calloway) })).toEqual(calloway);
+    expect(fromSection({ ...section, link: 'not an address' })!.branches.map((b) => b.name)).toEqual(['Army', 'Navy', 'Air Force']);
+    expect(fromSection({ ...section, link: 'https://rank.eurth.org/' })!.branches[0]!.ranks[0]).toMatchObject({ name: 'Field Marshal', code: 'OF-10' });
+    expect(fromSection({ link: 'https://rank.eurth.org/?d=1.nonsense' })).toBeNull();
+    // A force with no name of its own takes the profile's.
+    const nameless = { ...aldermoor, nation: '' };
+    expect(fromSection(toSection(nameless), 'Teland')!.nation).toBe('Teland');
   });
 
   it('keeps keys it does not know, and uses the address it is given', () => {
     const section = toSection(aldermoor, { base: 'http://localhost:4321/', previous: { motto: 'Hold fast', link: 'https://old.example/', updated: '2020-01-01', design: ['old'] } });
     expect(section.motto).toBe('Hold fast');
+    // An address a profile won't take (not https) is left out, and the design rides along in its place.
     expect(section.link).toBeUndefined();
     expect(section).not.toHaveProperty('updated');
+    expect(section.format).toBe(DESIGN_FORMAT);
+    expect(section.design).toEqual(packForce(aldermoor));
     expect(fromSection(section)).toEqual(aldermoor);
   });
 
@@ -263,6 +281,7 @@ describe('the profile’s rank section', () => {
     const big = cleanForce({ nation: 'Big', branches: Array.from({ length: 12 }, (_, i) => ({ name: `Branch ${i}`, kind: 'army', ranks: Array.from({ length: 30 }, (_, j) => ({ name: `A rather long rank name ${j}`, code: 'OF-5', elements: parseElements('c1p2s3') })) })) });
     const section = toSection(big);
     expect(section.link).toBe('https://rank.eurth.org/');
+    expect(hasDesign(section)).toBe(true);
     expect(section.ranks).toHaveLength(200);
     expect(fromSection(section)).toEqual(big);
   });

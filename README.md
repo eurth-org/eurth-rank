@@ -16,7 +16,7 @@ The rules every Eurth tool follows are in the handbook, [`node_modules/@eurth/st
    - **Pictures**: one insignia or the whole ladder chart, as SVG, PNG or WebP.
    - **Text**, under Export: Markdown for the forum, wikitext for a wiki (with a zip of every insignia under exactly the file names the table points at), CSV and JSON.
    - **Copy description** and **Copy Markdown**, in the share row.
-   - **The profile file** (`<nation>.eurth.json`) carries your nation from one Eurth tool to the next. Rank writes the `rank` section and reads the arms and flag, which become the emblem and extra cloth colours.
+   - **The profile file** (`<nation>.eurth.json`) carries your nation from one Eurth tool to the next. Rank writes the `rank` section (the branches, each rank's name, code, grade and abbreviation, and the link that holds the design) and reads the arms and flag, which become the emblem and extra cloth colours.
 
 Nothing is stored in the browser or on a server.
 
