@@ -1,29 +1,53 @@
 ---
-// The guide: how rank systems are built and how insignia show seniority, with sources and the
-// day it was last brought up to date. Its figures come from src/content/figures.ts and are drawn
-// by the builder's own code; the table of codes comes from src/rank/nato.ts.
+// The guide: how rank systems are built and how insignia show seniority, with pictures of what
+// it explains, sources and the day it was last brought up to date. Its figures come from
+// src/content/figures.ts and are drawn by the builder's own code; the table of codes comes from
+// src/rank/nato.ts.
 import { article, wikipedia } from '@eurth/style/build';
+import Line from '@eurth/style/components/Line.astro';
+import Note from '@eurth/style/components/Note.astro';
 import Page from '@eurth/style/components/Page.astro';
+import PageHead from '@eurth/style/components/PageHead.astro';
+import Toc from '@eurth/style/components/Toc.astro';
+import { lineEdit } from '@eurth/style/line';
 import { site } from '../../eurth.config.mjs';
-import Figure from '../components/Figure.astro';
+import mark from '../assets/mark.svg?raw';
+import Ranks from '../components/Ranks.astro';
+import { describePoster, posterSvg } from '../rank/chart';
 import { gradeNames } from '../rank/model';
 import { nato } from '../rank/nato';
+import { templateById } from '../rank/templates';
 
-const updated = '2026-11-15';
+const updated = '2026-11-28';
 const headline = 'How military ranks and insignia work';
 const description = 'How rank systems are built, how insignia show who outranks whom, and how army and navy traditions differ: a guide for worldbuilders, with sources.';
 const wiki = (title: string) => wikipedia(title, site.host);
+const aldermoor = templateById('commonwealth')!.force;
+const sections = [
+  { id: 'grades', label: 'Three grades, and a gap' },
+  { id: 'nato', label: 'The NATO codes' },
+  { id: 'seniority', label: 'How insignia show seniority' },
+  { id: 'traditions', label: 'Army and navy traditions' },
+  { id: 'design', label: 'Designing your own' },
+  { id: 'sources', label: 'Sources' },
+];
 ---
 
 <Page site={site} title={headline} description={description} crumbs={[{ name: 'Guide', path: '/guide/' }]} jsonld={[article(site, { headline, path: '/guide/', description, updated })]}>
-  <article class="eu-prose">
-    <p class="eu-kicker">Guide</p>
-    <h1>{headline}</h1>
-    <p class="eu-lead">
-      A rank says who gives the orders. An insignia says it at twenty paces, in the rain, to someone who has never met you. This guide covers how both are put
-      together, so the forces you invent look as if they grew that way.
-    </p>
+  <!-- The tool's own mark in front of its name: a shoulder board that carries the Eurth yurt. -->
+  <Fragment slot="mark" set:html={mark} />
+  <PageHead
+    site={site}
+    kicker="Guide"
+    title={headline}
+    updated={updated}
+    lead="A rank says who gives the orders. An insignia says it at twenty paces, in the rain, to someone who has never met you. This guide covers how both are put together, so the forces you invent look as if they grew that way."
+  >
+    <img slot="art" src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(posterSvg(aldermoor, { idPrefix: 'head', labels: false }))}`} alt={describePoster(aldermoor)} width="1200" height="630" />
+  </PageHead>
 
+  <div class="eu-article">
+    <article class="eu-prose">
     <h2 id="grades">Three grades, and a gap between two of them</h2>
     <p>
       Almost every armed force sorts its people into the same three layers. At the bottom are the <a href="/glossary/#enlisted">enlisted</a>: privates, seamen,
@@ -88,7 +112,8 @@ const wiki = (title: string) => wikipedia(title, site.host);
 
     <h3>More</h3>
     <p>The simplest rule: more of something outranks less of it. One <a href="/glossary/#pip">pip</a>, two pips, three pips.</p>
-    <Figure id="more" />
+    <Ranks id="more" />
+    <Note>Every figure here is drawn by the builder, from one of the <a href="/templates/">templates</a>. Open it and change it to see for yourself.</Note>
 
     <h3>Better</h3>
     <p>
@@ -96,12 +121,12 @@ const wiki = (title: string) => wikipedia(title, site.host);
       comes a different, grander one, and the count starts again beneath it. In the Commonwealth pattern a <a href="/glossary/#crown">crown</a> outranks any
       number of pips.
     </p>
-    <Figure id="better" />
+    <Ranks id="better" />
     <p>
       The American pattern does the same with a longer ladder of devices, each one outranking all of the one before. The real one runs bar, oak leaf, eagle,
       star; ours uses a wreath and your nation’s emblem in the middle.
     </p>
-    <Figure id="ladder-of-devices" />
+    <Ranks id="ladder-of-devices" />
 
     <h3>Wider</h3>
     <p>
@@ -109,7 +134,7 @@ const wiki = (title: string) => wikipedia(title, site.host);
       bottom ring becomes a broad one, and the count begins again above it. Shoulder boards use the same idea when they gain braid along their length for senior
       ranks.
     </p>
-    <Figure id="wider" />
+    <Ranks id="wider" />
 
     <h3>Somewhere else</h3>
     <p>
@@ -117,14 +142,14 @@ const wiki = (title: string) => wikipedia(title, site.host);
       be read before the rank. <a href="/glossary/#chevron">Chevrons</a> are the sleeve’s own language: one for the first step up, three for a sergeant, and a
       <a href="/glossary/#rocker">rocker</a> or a crown added for the senior sergeants.
     </p>
-    <Figure id="chevrons" />
+    <Ranks id="chevrons" />
 
     <h3>Two things at once</h3>
     <p>
       Some systems split the message. In the Eastern pattern the stripes across the shoulder board give the grade (one for junior officers, two for field
       officers, none for generals) and the stars give the rank within it. A major and a major general both wear one star; the board beneath it tells them apart.
     </p>
-    <Figure id="grade-and-rank" />
+    <Ranks id="grade-and-rank" />
 
     <h3>Colour and metal</h3>
     <p>
@@ -146,7 +171,7 @@ const wiki = (title: string) => wikipedia(title, site.host);
       A navy’s ranks come from the ship. Its captain is whoever commands a vessel, which is a far bigger job than commanding a company of a hundred soldiers. So
       the two captains are three steps apart, and a naval lieutenant is the equal of an army captain.
     </p>
-    <Figure id="captains" />
+    <Ranks id="captains" />
     <p>The insignia differ as much as the names.</p>
     <ul>
       <li>
@@ -164,7 +189,7 @@ const wiki = (title: string) => wikipedia(title, site.host);
         ranks and devices. A fictional air force can believably do either, or wear its rank on the collar as several continental ones did.
       </li>
     </ul>
-    <Figure id="collar" />
+    <Ranks id="collar" />
 
     <h2 id="design">Designing your own</h2>
     <ol>
@@ -174,11 +199,6 @@ const wiki = (title: string) => wikipedia(title, site.host);
       <li><strong>Let history show.</strong> A republic that was once a kingdom might have swapped its crowns for stars and kept everything else.</li>
       <li><strong>Check it at a glance.</strong> If two neighbouring ranks are hard to tell apart on the ladder chart, they will be impossible on a uniform. The builder tells you when two ranks wear the same thing.</li>
     </ol>
-    <p>
-      Open the <a href="/">builder</a>, or begin from one of the <a href="/templates/">templates</a>. The <a href="/glossary/">glossary</a> explains the words.
-      When the ladder looks right, give it a country: <a href="https://eurth.org">Eurth</a> has a world for it to defend.
-    </p>
-
     <h2 id="sources">Sources</h2>
     <ul>
       <li><a href={wiki('Ranks and insignia of NATO')}>Ranks and insignia of NATO</a>, Wikipedia: the codes of STANAG 2116 and how member states map onto them.</li>
@@ -191,8 +211,20 @@ const wiki = (title: string) => wikipedia(title, site.host);
       <li><a href={wiki('Warrant officer')}>Warrant officer</a> and <a href={wiki('Non-commissioned officer')}>Non-commissioned officer</a>, Wikipedia.</li>
       <li><a href={wiki('Waffenfarbe')}>Waffenfarbe</a>, Wikipedia: arm-of-service colours as piping.</li>
     </ul>
-    <p class="eu-muted">Last updated <time datetime={updated}>15 November 2026</time>.</p>
-  </article>
+    </article>
+    <Toc items={sections} />
+  </div>
+
+  <div class="eu-next">
+    <div class="eu-next-words">
+      <h2>Try it</h2>
+      <p>
+        Open the builder, or begin from one of the <a href="/templates/">templates</a>. The <a href="/glossary/">glossary</a> explains the words. When the ladder
+        looks right, give it a country: <a href="https://eurth.org">Eurth</a> has a world for it to defend.
+      </p>
+    </div>
+    <a class="eu-btn eu-btn--primary" href="/"><Line icon={lineEdit} /> Open the builder</a>
+  </div>
 </Page>
 
 <style>

@@ -1,9 +1,12 @@
 ---
 // The builder, and under it what search engines and newcomers both want: what it is, how to use
 // it, and answers to the usual questions (also given to search engines as structured data).
-import { faqPage, webApplication } from '@eurth/style/build';
+import { faqPage, webApplication, wikipedia } from '@eurth/style/build';
+import { faBookOpen, faTableCells } from '@fortawesome/free-solid-svg-icons';
 import Page from '@eurth/style/components/Page.astro';
+import ThanksItem from '@eurth/style/components/ThanksItem.astro';
 import { site } from '../../eurth.config.mjs';
+import mark from '../assets/mark.svg?raw';
 import Builder from '../ui/Builder.svelte';
 
 const faq = [
@@ -18,7 +21,7 @@ const faq = [
   },
   {
     q: 'Can I use the insignia on a wiki?',
-    a: 'Yes. Copy the wikitext for a table of every rank, and download the zip of every insignia: the files in the zip have exactly the names the table points at, so uploading them fills the table in.',
+    a: 'Yes. Under Export, copy the wikitext for a table of every rank, and download the zip of every insignia: the files in the zip have exactly the names the table points at, so uploading them fills the table in. Markdown is there too, for the forum.',
   },
   { q: 'Does it work offline, and on a phone?', a: 'Yes to both. After the first visit the site keeps a copy of itself on your device and opens without a connection.' },
 ];
@@ -28,11 +31,13 @@ const faq = [
   site={site}
   jsonld={[
     webApplication(site, {
-      featureList: ['Army, navy, air force and custom branches', 'Rank ladders mapped to NATO codes', 'Shoulder boards, sleeve insignia and collar patches', 'Ladder chart', 'SVG, PNG and WebP downloads', 'Wikitext rank table and CSV', 'Nation profile file'],
+      featureList: ['Army, navy, air force and custom branches', 'Rank ladders mapped to NATO codes', 'Shoulder boards, sleeve insignia and collar patches', 'Ladder chart', 'SVG, PNG and WebP downloads', 'Markdown, wikitext, CSV and JSON export', 'Nation profile file'],
     }),
     faqPage(faq),
   ]}
 >
+  <!-- The tool's own mark in front of its name: a shoulder board that carries the Eurth yurt. -->
+  <Fragment slot="mark" set:html={mark} />
   <div class="eu-stack">
     <header class="eu-stack intro">
       <p class="eu-kicker">Rank, by Eurth</p>
@@ -46,9 +51,9 @@ const faq = [
     <section class="eu-prose">
       <h2>How it works</h2>
       <ol>
-        <li>Name your nation and pick a branch. Each starts with a full ladder, from recruit to marshal, that you can rename, reorder and cut down.</li>
+        <li>Name your nation and pick a branch, or press Random for a whole force out of the hat. Each branch starts with a full ladder, from recruit to marshal, that you can rename, reorder and cut down.</li>
         <li>Choose a rank and build its insignia: where it is worn, and what is on it. Pips, stars, crowns, wreaths, bars, chevrons and sleeve rings stack by themselves.</li>
-        <li>Give the branch its cloth and its metal, then take the ladder chart with you: as a link, a picture, a wiki table or your nation’s profile file.</li>
+        <li>Give the branch its cloth and its metal, then take the ladder chart with you: as a link, a picture, Markdown for the forum, a wiki table or your nation’s profile file.</li>
       </ol>
       <p>
         New to ranks? The <a href="/guide/">guide</a> explains how insignia show who outranks whom, the <a href="/glossary/">glossary</a> has the words, and the
@@ -69,7 +74,12 @@ const faq = [
     </section>
   </div>
 
-  <Fragment slot="inspirations">Rank owes its comparison chart to the tables NATO forces use to read each other’s uniforms.</Fragment>
+  <!-- The tool's own lines of the footer's "With thanks": who inspired it, whose work it stands on. -->
+  <ThanksItem slot="thanks" icon={faTableCells}>Rank owes its ladder chart to the comparison tables NATO forces use to read each other's uniforms, and its reference column to the codes of STANAG 2116.</ThanksItem>
+  <ThanksItem slot="thanks" icon={faBookOpen}>
+    The guide leans on Wikipedia's patient pages on <a href={wikipedia('Ranks and insignia of NATO', site.host)}>ranks and insignia</a>, written by people who can tell a pip from a star at a
+    hundred metres.
+  </ThanksItem>
 </Page>
 
 <style>

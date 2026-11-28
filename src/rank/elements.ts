@@ -16,6 +16,10 @@ export interface Paint {
 
 const n = (value: number): string => String(Math.round(value * 100) / 100);
 
+/** Devices are drawn on a small grid and shown a little larger, so a board never looks bare. */
+const BIG = 1.25;
+const big = (body: string): string => `<g transform="scale(${BIG})">${body}</g>`;
+
 /** Attributes for a filled shape. */
 const filled = (paint: Paint): string => `fill="${paint.fill}"${paint.outline ? ` stroke="${paint.outline}" stroke-width="1.2" stroke-linejoin="round"` : ''}`;
 
@@ -38,37 +42,47 @@ function starPoints(tips: number, outer: number, inner: number): [number, number
   return points;
 }
 
-export const PIP = 28;
+export const PIP = 28 * BIG;
 /** A pip: a four-pointed star, the junior officer's device. */
-export const pip = (paint: Paint): string => polygon(starPoints(4, 14, 6.8), paint) + `<circle r="3" fill="${paint.outline ?? paint.fill}" opacity="0.35"/>`;
+export const pip = (paint: Paint): string => big(polygon(starPoints(4, 14, 6.8), paint));
 
-export const STAR = 30;
+export const STAR = 30 * BIG;
 /** A five-pointed star. */
-export const star = (paint: Paint): string => polygon(starPoints(5, 15, 5.9), paint);
+export const star = (paint: Paint): string => big(polygon(starPoints(5, 15, 5.9), paint));
 
-export const CROWN = { width: 42, height: 36 };
+export const CROWN = { width: 42 * BIG, height: 36 * BIG };
 /** A crown: three points with a ball on each, on a band. */
 export const crown = (paint: Paint): string =>
-  `<g ${filled(paint)}><path d="M-17 7L-20 -7L-10 1L0 -12L10 1L20 -7L17 7Z"/><rect x="-17" y="10" width="34" height="6" rx="1.5"/><circle cx="-20" cy="-9.5" r="2.8"/><circle cy="-14.8" r="2.8"/><circle cx="20" cy="-9.5" r="2.8"/></g>`;
+  big(`<g ${filled(paint)}><path d="M-17 7L-20 -7L-10 1L0 -12L10 1L20 -7L17 7Z"/><rect x="-17" y="10" width="34" height="6" rx="1.5"/><circle cx="-20" cy="-9.5" r="2.8"/><circle cy="-14.8" r="2.8"/><circle cx="20" cy="-9.5" r="2.8"/></g>`);
 
-export const WREATH = { width: 58, height: 46 };
-/** A wreath: two sprays of laurel, joined at the foot and open at the top. */
+export const WREATH = { width: 58 * BIG, height: 48 * BIG };
+/**
+ * A wreath: two sprays of laurel, joined at the foot and open at the top. Each spray is a stem
+ * with pointed leaves in pairs, one leaning out and one leaning in, growing smaller towards the tip.
+ */
 export function wreath(paint: Paint): string {
-  const leaves: string[] = [];
+  const leaf = (x: number, y: number, turn: number, length: number): string =>
+    `<path d="M0 0Q${n(length * 0.45)} ${n(-length * 0.34)} ${n(length)} 0Q${n(length * 0.45)} ${n(length * 0.34)} 0 0Z" transform="translate(${n(x)} ${n(y)}) rotate(${n(turn)})"/>`;
   const radius = 19;
+  const parts: string[] = [];
   for (const side of [-1, 1]) {
-    for (let i = 0; i < 5; i++) {
-      const t = ((24 + i * 31) * Math.PI) / 180;
+    for (let i = 0; i < 6; i++) {
+      // Along the spray: from the foot (20 degrees off the bottom) to the tip, near the top.
+      const degrees = 20 + i * 27;
+      const t = (degrees * Math.PI) / 180;
       const x = side * radius * Math.sin(t);
       const y = radius * Math.cos(t) + 2;
-      const turn = side * -(24 + i * 31 + 30);
-      leaves.push(`<ellipse cx="${n(x)}" cy="${n(y)}" rx="8" ry="3.4" transform="rotate(${n(turn)} ${n(x)} ${n(y)})"/>`);
+      // The way the stem runs here, as an angle: up the right-hand side, mirrored on the left.
+      const along = side === 1 ? -degrees : 180 + degrees;
+      const length = 11 - i * 0.7;
+      parts.push(leaf(x, y, along - side * 38, length), leaf(x, y, along + side * 38, length * 0.86));
     }
   }
-  return `<g ${filled(paint)}>${leaves.join('')}<circle cy="${n(radius + 2)}" r="3"/></g>`;
+  const stem = `<path d="M${n(-radius * Math.sin(2.7))} ${n(radius * Math.cos(2.7) + 2)}A${radius} ${radius} 0 1 0 ${n(radius * Math.sin(2.7))} ${n(radius * Math.cos(2.7) + 2)}" fill="none" stroke="${paint.fill}" stroke-width="1.6" stroke-linecap="round"/>`;
+  return big(`${stem}<g ${filled(paint)}>${parts.join('')}<circle cy="${n(radius + 2)}" r="2.6"/></g>`);
 }
 
-export const EMBLEM = 48;
+export const EMBLEM = 48 * BIG;
 /**
  * The nation's emblem: its arms or flag from the profile, inside a ring. Without one, a plain
  * disc stands in. The picture only ever arrives as a data address made by @eurth/profile, and is
@@ -78,7 +92,7 @@ export function emblem(paint: Paint, imageId?: string): string {
   const ring = `<circle r="21" fill="none" stroke="${paint.fill}" stroke-width="3"/>`;
   const outline = paint.outline ? `<circle r="22.8" fill="none" stroke="${paint.outline}" stroke-width="1.2"/>` : '';
   const middle = imageId ? `<use href="#${imageId}" x="-15" y="-15"/>` : `<circle r="9" ${filled(paint)}/>`;
-  return outline + ring + middle;
+  return big(outline + ring + middle);
 }
 
 /** The emblem's picture, defined once in a drawing and used wherever a rank carries it. */
@@ -114,8 +128,10 @@ export function curl(thickness: number, paint: Paint): string {
   return (paint.outline ? loop(paint.outline, width + 2.4) : '') + loop(paint.fill, width);
 }
 
-export const EMU = 30;
+export const EMU = 30 * BIG;
 /** An emu. Eurth has history with emus. */
 export const emu = (paint: Paint): string =>
-  `<g ${filled(paint)}><ellipse cx="3" cy="1" rx="9.5" ry="6.5"/><path d="M-4 -1L-9.5 -9L-7 -10.5L-0.5 -4Z"/><circle cx="-8.5" cy="-11" r="3.2"/><path d="M-11 -12L-15 -10.5L-11 -9.5Z"/></g>` +
-  `<path d="M1 7L0 14H-3M6 7L7 14H4" fill="none" stroke="${paint.fill}" stroke-width="1.7" stroke-linejoin="round"/>`;
+  big(
+    `<g ${filled(paint)}><ellipse cx="3" cy="1" rx="9.5" ry="6.5"/><path d="M-4 -1L-9.5 -9L-7 -10.5L-0.5 -4Z"/><circle cx="-8.5" cy="-11" r="3.2"/><path d="M-11 -12L-15 -10.5L-11 -9.5Z"/></g>` +
+      `<path d="M1 7L0 14H-3M6 7L7 14H4" fill="none" stroke="${paint.fill}" stroke-width="1.7" stroke-linejoin="round"/>`,
+  );

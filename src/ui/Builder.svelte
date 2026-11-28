@@ -6,14 +6,43 @@
    *   - every change goes through src/rank/edit.ts, which gives back a new force, so undo is
    *     a list of the old ones;
    *   - every picture is drawn by src/rank and shown as an image, with its description as alt;
+   *   - settings that belong together share a card under a heading with an icon, numbered in the
+   *     order to take them; the result leaves in two cards, "Save & share" and "Export";
    *   - only tokens and eu- classes. Cloth and metal colours are the tool's subject, carried as data.
+   * The tool's own actions (Random, Undo, Start again) sit in its own toolbar, not in the header.
    */
-  import { faArrowDown, faArrowUp, faCheck, faCopy, faDownload, faFileZipper, faMinus, faPlus, faRotateLeft, faSeedling, faTrashCan } from '@fortawesome/free-solid-svg-icons';
+  import { faMarkdown, faWikipediaW } from '@fortawesome/free-brands-svg-icons';
+  import {
+    faArrowDown,
+    faArrowUp,
+    faCheck,
+    faFileCode,
+    faFileCsv,
+    faFileExport,
+    faFileZipper,
+    faFlag,
+    faLayerGroup,
+    faListOl,
+    faMinus,
+    faPlus,
+    faRotateLeft,
+    faSeedling,
+    faShareNodes,
+    faShieldHalved,
+    faShirt,
+    faTableCells,
+    faTrashCan,
+    faTriangleExclamation,
+  } from '@fortawesome/free-solid-svg-icons';
   import { createProfile, getSection, setNation as nameProfile, setSection, svgDataUrl, type EurthProfile } from '@eurth/profile';
   import ProfileButtons from '@eurth/profile/ProfileButtons.svelte';
-  import { calm, copyText, download, fileSlug, PICTURE_SIZES, playTones, stateToLocation, svgToPicture, toast } from '@eurth/style';
+  import { calm, download, fileSlug, pictureFilename, PICTURE_SIZES, playTones, stateToLocation, svgToPicture, toast } from '@eurth/style';
+  import ExportPanel, { type ExportFormat } from '@eurth/style/components/ExportPanel.svelte';
   import Icon from '@eurth/style/components/Icon.svelte';
+  import Line from '@eurth/style/components/Line.svelte';
+  import RandomButton from '@eurth/style/components/RandomButton.svelte';
   import ShareButtons from '@eurth/style/components/ShareButtons.svelte';
+  import { lineDownloadOutline } from '@eurth/style/line';
   import { onMount } from 'svelte';
   import { ladderChart } from '../rank/chart';
   import { toCsv } from '../rank/csv';
@@ -21,6 +50,7 @@
   import { addBranch, addElement, addRank, branchPresets, moveElement, moveRank, removeBranch, removeElement, removeRank, setNation, startForce, updateBranch, updateElement, updateRank } from '../rank/edit';
   import { drawInsignia, insigniaSvg } from '../rank/insignia';
   import { encodeForce, forceFromSearch, forceLink, LINK_PARAM, LINK_VERSION, packForce } from '../rank/link';
+  import { toJson, toMarkdown } from '../rank/markdown';
   import {
     cloths,
     codes,
@@ -50,6 +80,7 @@
   } from '../rank/model';
   import { paletteFor } from '../rank/palette';
   import { fromSection, toSection } from '../rank/profile';
+  import { randomForce } from '../rank/random';
   import { checkForce, EMU_TOAST, isEmuCommander, type Note } from '../rank/validate';
   import { fileName, fileStem, toWikitext } from '../rank/wikitext';
   import { zip } from '../rank/zip';
@@ -91,10 +122,19 @@
 
   // Before the page has loaded there is no address to read: the site's own, then.
   const base = $derived(ready ? `${location.origin}${location.pathname}` : `${siteUrl}/`);
-  const untouched = $derived(encodeForce(force) === START_CODE);
-  const link = $derived(untouched ? base : forceLink(force, base));
+  // Random and Start again only warn when there is something to lose.
+  const changed = $derived(encodeForce(force) !== START_CODE);
+  const link = $derived(changed ? forceLink(force, base) : base);
   const title = $derived(force.nation ? `The ranks of ${force.nation}` : 'A ladder of ranks');
   const slug = $derived(fileSlug(force.nation, 'ranks'));
+
+  // The result as text, for the Export panel: Markdown first (the forum takes it), then the rest.
+  const formats: ExportFormat[] = [
+    { id: 'markdown', label: 'Markdown', icon: faMarkdown, extension: 'md', type: 'text/markdown', help: 'For a post on the Eurth forum: every branch as a table, a row a rank.', make: () => toMarkdown(force, link ?? base) },
+    { id: 'wikitext', label: 'Wikitext', icon: faWikipediaW, extension: 'wiki.txt', type: 'text/plain', help: 'For IIWiki: a table a branch and one that compares them. Upload the insignia from the zip below and the table fills itself in.', make: () => toWikitext(force) },
+    { id: 'csv', label: 'CSV', icon: faFileCsv, extension: 'csv', type: 'text/csv', help: 'For a spreadsheet: a row a rank, with its insignia in words.', make: () => toCsv(force) },
+    { id: 'json', label: 'JSON', icon: faFileCode, extension: 'json', type: 'application/json', help: 'For other tools: every branch and rank as data, with the link.', make: () => toJson(force, link ?? base) },
+  ];
 
   onMount(() => {
     // A link is someone else's input: forceFromSearch never throws, and cleans every value.
@@ -110,7 +150,7 @@
 
   // The address bar follows the design, so the link can be copied from there too.
   $effect(() => {
-    const state = untouched || link === null ? null : packForce(force);
+    const state = !changed || link === null ? null : packForce(force);
     if (ready) stateToLocation(state, { version: LINK_VERSION });
   });
 
@@ -145,7 +185,13 @@
   function startAgain() {
     apply(START);
     choose(START.branches[0]!.id);
-    toast('A fresh ladder.');
+    toast('A fresh ladder. Undo brings the old one back.');
+  }
+
+  function roll() {
+    const next = randomForce();
+    apply(next);
+    choose(next.branches[0]!.id);
   }
 
   /** Shows a branch, and one of its ranks: the sixth from the top, a colonel in the usual ladder. */
@@ -245,21 +291,29 @@
 
   const sizes = [{ id: 'drawn', name: 'As drawn', width: 0, height: 0 }, ...PICTURE_SIZES];
 
-  async function saveInsignia(type?: 'image/png' | 'image/webp') {
+  // A picture is named for what the browser made: Safari hands back a PNG when asked for WebP.
+  async function savePicture(svg: string, stem: string, options: { width: number; height: number; type: 'image/png' | 'image/webp'; background?: string }) {
+    const made = await svgToPicture(svg, { ...options, fit: 'contain' });
+    const file = pictureFilename(stem, made, options.type);
+    download(made, file.filename);
+    if (file.note) toast(file.note);
+  }
+
+  function saveInsignia(type?: 'image/png' | 'image/webp') {
     if (!branch || !rank) return;
     const stem = fileStem(force, branch, rank);
     if (!type) return download(picture, `${stem}.svg`, 'image/svg+xml');
     const drawn = drawInsignia(branch, rank);
-    download(await svgToPicture(picture, { width: drawn.width * 4, height: drawn.height * 4, type }), `${stem}.${type === 'image/png' ? 'png' : 'webp'}`);
+    void savePicture(picture, stem, { width: drawn.width * 4, height: drawn.height * 4, type });
   }
 
-  async function saveChart(type?: 'image/png' | 'image/webp') {
+  function saveChart(type?: 'image/png' | 'image/webp') {
     if (!branch || !chart) return;
     const stem = `${slug}-${fileSlug(branch.name, 'branch')}-ranks`;
     if (!type) return download(chart.svg, `${stem}.svg`, 'image/svg+xml');
     const chosen = sizes.find((s) => s.id === size);
     const [width, height] = chosen?.width ? [chosen.width, chosen.height] : [chart.width * 2, chart.height * 2];
-    download(await svgToPicture(chart.svg, { width, height, type, background: palette.surface, fit: 'contain' }), `${stem}${chosen?.width ? `-${chosen.id}` : ''}.${type === 'image/png' ? 'png' : 'webp'}`);
+    void savePicture(chart.svg, `${stem}${chosen?.width ? `-${chosen.id}` : ''}`, { width, height, type, background: palette.surface });
   }
 
   // Every insignia at once, each under the file name the wiki table points at.
@@ -267,10 +321,6 @@
     const files = force.branches.flatMap((b) => b.ranks.map((r) => ({ name: fileName(force, b, r), text: insigniaSvg(force, b, r, { emblem }) })));
     download(new Blob([zip(files) as BlobPart], { type: 'application/zip' }), `${slug}-insignia.zip`);
     toast(`${files.length} insignia, zipped.`);
-  }
-
-  async function copyWiki() {
-    toast((await copyText(toWikitext(force))) ? 'Wikitext copied: a table a branch.' : 'That didn’t copy. Your browser may not allow it here.');
   }
 
   function show(note: Note) {
@@ -286,26 +336,30 @@
 </script>
 
 <div class="builder">
-  <form class="eu-card top" onsubmit={(e) => e.preventDefault()}>
+  <div class="eu-row toolbar">
+    <RandomButton onrandom={roll} guard={changed} what="force" tip="A whole force out of the hat" />
+    <button type="button" class="eu-btn" data-click="spin" onclick={undo} disabled={!past.length}><Icon icon={faRotateLeft} /> Undo</button>
+    <button type="button" class={['eu-btn', changed && 'eu-btn--risky']} data-click="bounce" data-tip={changed ? 'Clears every branch and rank' : undefined} onclick={startAgain}>
+      <Icon icon={faSeedling} /> Start again
+    </button>
+  </div>
+
+  <form class="eu-card" onsubmit={(e) => e.preventDefault()} aria-labelledby="nation-title">
+    <h2 class="eu-card-title" id="nation-title"><span class="eu-step">1</span><Icon icon={faFlag} /> The nation and its branches <span class="eu-count">{force.branches.length}</span></h2>
     <label class="eu-field nation">
       <span class="eu-label">Nation</span>
       <input class="eu-input" value={force.nation} maxlength={MAX_NATION} autocomplete="off" placeholder="Your nation" oninput={(e) => apply(setNation(force, e.currentTarget.value), 'nation')} />
     </label>
-    <div class="eu-row">
-      <button type="button" class="eu-btn" data-click="spin" onclick={undo} disabled={!past.length}><Icon icon={faRotateLeft} /> Undo</button>
-      <button type="button" class="eu-btn" data-click="bounce" onclick={startAgain}><Icon icon={faSeedling} /> Start again</button>
-    </div>
-  </form>
-
-  <section class="branches" aria-labelledby="branches-title">
-    <h2 id="branches-title" class="eu-label">Branches</h2>
-    <div class="eu-row">
-      {#each force.branches as b (b.id)}
-        <button type="button" class="eu-btn" aria-pressed={b.id === branch?.id} onclick={() => choose(b.id)}>
-          <span class="eu-swatch" style:--swatch={b.cloth}></span>
-          {b.name}
-        </button>
-      {/each}
+    <div class="group">
+      <h3 class="eu-label">Branches</h3>
+      <div class="eu-row">
+        {#each force.branches as b (b.id)}
+          <button type="button" class="eu-btn" aria-pressed={b.id === branch?.id} onclick={() => choose(b.id)}>
+            <span class="eu-swatch" style:--swatch={b.cloth}></span>
+            {b.name}
+          </button>
+        {/each}
+      </div>
     </div>
     <div class="eu-row">
       <label class="eu-field add">
@@ -318,122 +372,129 @@
       </label>
       <button type="button" class="eu-btn" onclick={newBranch} disabled={force.branches.length >= MAX_BRANCHES}><Icon icon={faPlus} /> Add branch</button>
     </div>
-  </section>
+  </form>
 
   {#if branch}
     <div class="work">
-      <section class="eu-card ladder" aria-labelledby="ladder-title">
-        <h2 id="ladder-title">{branch.name}: the ladder</h2>
-
-        <div class="settings">
-          <label class="eu-field">
-            <span class="eu-label">Branch name</span>
-            <input class="eu-input" value={branch.name} maxlength={MAX_NAME} autocomplete="off" oninput={(e) => apply(updateBranch(force, branch.id, { name: e.currentTarget.value }), `branch-${branch.id}`)} />
-          </label>
-          <label class="eu-field">
-            <span class="eu-label">Piping</span>
-            <select class="eu-select" value={branch.piping} onchange={(e) => apply(updateBranch(force, branch.id, { piping: e.currentTarget.value }))}>
-              <option value="">None</option>
-              <option value={metalColours.gold}>Gold</option>
-              {#each cloths as c (c.hex)}
-                <option value={c.hex}>{capital(c.name)}</option>
-              {/each}
-              {#if branch.piping && branch.piping !== metalColours.gold && !cloths.some((c) => c.hex === branch.piping)}
-                <option value={branch.piping}>{capital(colourName(branch.piping))} ({branch.piping})</option>
-              {/if}
-            </select>
-          </label>
-          <fieldset class="group">
-            <legend class="eu-label">Cloth: {colourName(branch.cloth)}</legend>
-            <div class="swatches">
-              {#each [...cloths.map((c) => ({ ...c, from: '' })), ...flagColours.map((hex) => ({ hex, name: colourName(hex), from: ', from your flag' }))] as c (c.hex)}
-                <button
-                  type="button"
-                  class="eu-btn eu-btn--icon"
-                  aria-pressed={branch.cloth === c.hex}
-                  aria-label={`${capital(c.name)}${c.from}`}
-                  data-tip={`${capital(c.name)}${c.from}`}
-                  onclick={() => apply(updateBranch(force, branch.id, { cloth: c.hex }))}
-                >
-                  <span class="eu-swatch big" style:--swatch={c.hex}></span>
-                </button>
-              {/each}
-            </div>
-          </fieldset>
-          <fieldset class="group">
-            <legend class="eu-label">Metal</legend>
-            <div class="eu-row">
-              {#each metals as m (m)}
-                <label class="eu-pill">
-                  <input type="radio" name="metal" value={m} checked={branch.metal === m} onchange={() => apply(updateBranch(force, branch.id, { metal: m as Metal }))} />
-                  <span class="eu-check"><Icon icon={faCheck} /></span>
-                  {capital(metalNames[m])}
-                </label>
-              {/each}
-            </div>
-          </fieldset>
-        </div>
-
-        <div class="head" aria-hidden="true">
-          <span></span>
-          <span class="eu-label">NATO code</span>
-          <span class="eu-label">Rank</span>
-          <span class="eu-label">Short</span>
-          <span></span>
-        </div>
-        <ol class="ranks">
-          {#each branch.ranks as r, i (r.id)}
-            {@const label = r.name || `rank ${i + 1}`}
-            <li class:chosen={r.id === rank?.id}>
-              <button type="button" class="eu-btn pick" aria-pressed={r.id === rank?.id} aria-label={`Edit the insignia of ${label}`} data-tip="Edit the insignia" data-tip-align="start" onclick={() => (rankId = r.id)}>
-                <img src={thumbs.get(r.id)} alt="" width="28" height="40" />
-              </button>
-              <select class="eu-select eu-input--data" aria-label={`NATO code of ${label}`} value={r.code} onchange={(e) => apply(updateRank(force, branch.id, r.id, { code: e.currentTarget.value as Code | '' }))}>
+      <div class="column">
+        <section class="eu-card" aria-labelledby="cloth-title">
+          <h2 class="eu-card-title" id="cloth-title"><span class="eu-step">2</span><Icon icon={faShirt} /> {branch.name}: cloth and metal</h2>
+          <div class="settings">
+            <label class="eu-field">
+              <span class="eu-label">Branch name</span>
+              <input class="eu-input" value={branch.name} maxlength={MAX_NAME} autocomplete="off" oninput={(e) => apply(updateBranch(force, branch.id, { name: e.currentTarget.value }), `branch-${branch.id}`)} />
+            </label>
+            <label class="eu-field">
+              <span class="eu-label">Piping</span>
+              <select class="eu-select" value={branch.piping} onchange={(e) => apply(updateBranch(force, branch.id, { piping: e.currentTarget.value }))}>
                 <option value="">None</option>
-                {#each codes as code (code)}
-                  <option value={code}>{code}</option>
+                <option value={metalColours.gold}>Gold</option>
+                {#each cloths as c (c.hex)}
+                  <option value={c.hex}>{capital(c.name)}</option>
                 {/each}
+                {#if branch.piping && branch.piping !== metalColours.gold && !cloths.some((c) => c.hex === branch.piping)}
+                  <option value={branch.piping}>{capital(colourName(branch.piping))} ({branch.piping})</option>
+                {/if}
               </select>
-              <input
-                class="eu-input"
-                aria-label={`Name of rank ${i + 1}`}
-                value={r.name}
-                maxlength={MAX_NAME}
-                autocomplete="off"
-                placeholder="Rank"
-                onfocus={() => (rankId = r.id)}
-                oninput={(e) => apply(updateRank(force, branch.id, r.id, { name: e.currentTarget.value }), `name-${r.id}`)}
-              />
-              <input
-                class="eu-input eu-input--data"
-                aria-label={`Abbreviation of ${label}`}
-                value={r.abbr}
-                maxlength={MAX_ABBR}
-                autocomplete="off"
-                placeholder="Abbr"
-                onfocus={() => (rankId = r.id)}
-                oninput={(e) => apply(updateRank(force, branch.id, r.id, { abbr: e.currentTarget.value }), `abbr-${r.id}`)}
-              />
-              <span class="moves">
-                <button type="button" class="eu-btn eu-btn--icon eu-btn--quiet" aria-label={`Move ${label} up`} data-tip="Move up" disabled={i === 0} onclick={() => apply(moveRank(force, branch.id, r.id, -1))}><Icon icon={faArrowUp} /></button>
-                <button type="button" class="eu-btn eu-btn--icon eu-btn--quiet" aria-label={`Move ${label} down`} data-tip="Move down" disabled={i === branch.ranks.length - 1} onclick={() => apply(moveRank(force, branch.id, r.id, 1))}><Icon icon={faArrowDown} /></button>
-                <button type="button" class="eu-btn eu-btn--icon eu-btn--quiet" aria-label={`Remove ${label}`} data-tip="Remove" data-tip-align="end" onclick={() => dropRank(r.id)}><Icon icon={faTrashCan} /></button>
-              </span>
-            </li>
-          {/each}
-        </ol>
-        {#if !branch.ranks.length}
-          <p class="eu-muted">No ranks yet. Add the first.</p>
-        {/if}
-        <div class="eu-row">
-          <button type="button" class="eu-btn" onclick={newRank} disabled={branch.ranks.length >= MAX_RANKS}><Icon icon={faPlus} /> Add rank{rank ? ` below ${rank.name || 'this one'}` : ''}</button>
-          <button type="button" class="eu-btn eu-btn--quiet" onclick={dropBranch}><Icon icon={faTrashCan} /> Remove {branch.name}</button>
-        </div>
-      </section>
+            </label>
+            <fieldset class="group">
+              <legend class="eu-label">Cloth: {colourName(branch.cloth)}</legend>
+              <div class="swatches">
+                {#each [...cloths.map((c) => ({ ...c, from: '' })), ...flagColours.map((hex) => ({ hex, name: colourName(hex), from: ', from your flag' }))] as c (c.hex)}
+                  <button
+                    type="button"
+                    class="eu-btn eu-btn--icon"
+                    aria-pressed={branch.cloth === c.hex}
+                    aria-label={`${capital(c.name)}${c.from}`}
+                    data-tip={`${capital(c.name)}${c.from}`}
+                    onclick={() => apply(updateBranch(force, branch.id, { cloth: c.hex }))}
+                  >
+                    <span class="eu-swatch big" style:--swatch={c.hex}></span>
+                  </button>
+                {/each}
+              </div>
+            </fieldset>
+            <fieldset class="group">
+              <legend class="eu-label">Metal</legend>
+              <div class="eu-row">
+                {#each metals as m (m)}
+                  <label class="eu-pill">
+                    <input type="radio" name="metal" value={m} checked={branch.metal === m} onchange={() => apply(updateBranch(force, branch.id, { metal: m as Metal }))} />
+                    <span class="eu-check"><Icon icon={faCheck} /></span>
+                    {capital(metalNames[m])}
+                  </label>
+                {/each}
+              </div>
+            </fieldset>
+          </div>
+          <div class="eu-row">
+            <button type="button" class="eu-btn eu-btn--risky" data-tip={`Removes ${branch.name} and its ranks`} onclick={dropBranch}><Icon icon={faTrashCan} /> Remove {branch.name}</button>
+          </div>
+        </section>
+
+        <section class="eu-card ladder" aria-labelledby="ladder-title">
+          <h2 class="eu-card-title" id="ladder-title"><span class="eu-step">3</span><Icon icon={faListOl} /> {branch.name}: the ladder <span class="eu-count">{branch.ranks.length}</span></h2>
+          <p class="eu-help">Highest rank first. The NATO code is a reference: your names are your own.</p>
+          <div class="head" aria-hidden="true">
+            <span></span>
+            <span class="eu-label">NATO code</span>
+            <span class="eu-label">Rank</span>
+            <span class="eu-label">Short</span>
+            <span></span>
+          </div>
+          <ol class="ranks">
+            {#each branch.ranks as r, i (r.id)}
+              {@const label = r.name || `rank ${i + 1}`}
+              <li class:chosen={r.id === rank?.id}>
+                <button type="button" class="eu-btn pick" aria-pressed={r.id === rank?.id} aria-label={`Edit the insignia of ${label}`} data-tip="Edit the insignia" data-tip-align="start" onclick={() => (rankId = r.id)}>
+                  <img src={thumbs.get(r.id)} alt="" width="28" height="40" />
+                </button>
+                <select class="eu-select eu-input--data" aria-label={`NATO code of ${label}`} value={r.code} onchange={(e) => apply(updateRank(force, branch.id, r.id, { code: e.currentTarget.value as Code | '' }))}>
+                  <option value="">None</option>
+                  {#each codes as code (code)}
+                    <option value={code}>{code}</option>
+                  {/each}
+                </select>
+                <input
+                  class="eu-input"
+                  aria-label={`Name of rank ${i + 1}`}
+                  value={r.name}
+                  maxlength={MAX_NAME}
+                  autocomplete="off"
+                  placeholder="Rank"
+                  onfocus={() => (rankId = r.id)}
+                  oninput={(e) => apply(updateRank(force, branch.id, r.id, { name: e.currentTarget.value }), `name-${r.id}`)}
+                />
+                <input
+                  class="eu-input eu-input--data"
+                  aria-label={`Abbreviation of ${label}`}
+                  value={r.abbr}
+                  maxlength={MAX_ABBR}
+                  autocomplete="off"
+                  placeholder="Abbr"
+                  onfocus={() => (rankId = r.id)}
+                  oninput={(e) => apply(updateRank(force, branch.id, r.id, { abbr: e.currentTarget.value }), `abbr-${r.id}`)}
+                />
+                <span class="moves">
+                  <button type="button" class="eu-btn eu-btn--icon eu-btn--quiet" aria-label={`Move ${label} up`} data-tip="Move up" disabled={i === 0} onclick={() => apply(moveRank(force, branch.id, r.id, -1))}><Icon icon={faArrowUp} /></button>
+                  <button type="button" class="eu-btn eu-btn--icon eu-btn--quiet" aria-label={`Move ${label} down`} data-tip="Move down" disabled={i === branch.ranks.length - 1} onclick={() => apply(moveRank(force, branch.id, r.id, 1))}><Icon icon={faArrowDown} /></button>
+                  <button type="button" class="eu-btn eu-btn--icon eu-btn--quiet" aria-label={`Remove ${label}`} data-tip="Remove" data-tip-align="end" onclick={() => dropRank(r.id)}><Icon icon={faTrashCan} /></button>
+                </span>
+              </li>
+            {/each}
+          </ol>
+          {#if !branch.ranks.length}
+            <p class="eu-muted">No ranks yet. Add the first.</p>
+          {/if}
+          <div class="eu-row">
+            <button type="button" class="eu-btn" onclick={newRank} disabled={branch.ranks.length >= MAX_RANKS}><Icon icon={faPlus} /> Add rank{rank ? ` below ${rank.name || 'this one'}` : ''}</button>
+          </div>
+        </section>
+      </div>
 
       <section class="eu-card insignia" aria-labelledby="insignia-title">
         {#if rank}
-          <h2 id="insignia-title">{rank.name || 'Unnamed rank'}{rank.code ? `, ${rank.code}` : ''}</h2>
+          <h2 class="eu-card-title" id="insignia-title"><span class="eu-step">4</span><Icon icon={faShieldHalved} /> {rank.name || 'Unnamed rank'}{rank.code ? `, ${rank.code}` : ''}: the insignia</h2>
           <div class="stage">
             <div class="art">
               <img src={dataUrl(picture)} alt={description} width="140" height="320" class={rank.wear} />
@@ -447,6 +508,12 @@
             </div>
           </div>
           <p class="eu-muted" aria-hidden="true">{description}</p>
+          <div class="eu-row">
+            <span class="eu-help">Download as</span>
+            <button type="button" class="eu-btn" data-click="bounce" onclick={() => saveInsignia()}><Line icon={lineDownloadOutline} /> SVG</button>
+            <button type="button" class="eu-btn" data-click="bounce" onclick={() => saveInsignia('image/png')}><Line icon={lineDownloadOutline} /> PNG</button>
+            <button type="button" class="eu-btn" data-click="bounce" onclick={() => saveInsignia('image/webp')}><Line icon={lineDownloadOutline} /> WebP</button>
+          </div>
 
           <fieldset class="group">
             <legend class="eu-label">Worn on</legend>
@@ -512,84 +579,86 @@
               {emblem ? 'The emblem is the arms or flag from your profile.' : 'The emblem is a plain disc until you load a profile with arms or a flag.'}
             </p>
           </div>
-
-          <div class="group">
-            <h3 class="eu-label">This insignia</h3>
-            <div class="eu-row">
-              <button type="button" class="eu-btn" data-click="bounce" onclick={() => saveInsignia()}><Icon icon={faDownload} /> SVG</button>
-              <button type="button" class="eu-btn" data-click="bounce" onclick={() => saveInsignia('image/png')}><Icon icon={faDownload} /> PNG</button>
-              <button type="button" class="eu-btn" data-click="bounce" onclick={() => saveInsignia('image/webp')}><Icon icon={faDownload} /> WebP</button>
-            </div>
-          </div>
         {:else}
-          <h2 id="insignia-title">Insignia</h2>
+          <h2 class="eu-card-title" id="insignia-title"><span class="eu-step">4</span><Icon icon={faShieldHalved} /> The insignia</h2>
           <p class="eu-muted">Add a rank to give it an insignia.</p>
         {/if}
       </section>
     </div>
 
-    <section class="result" aria-labelledby="chart-title">
-      <h2 id="chart-title">{branch.name}: the ladder chart</h2>
-      {#if chart}
-        <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-        <div class="eu-scroll chart" tabindex="0" role="group" aria-label="The ladder chart. It scrolls sideways on a small screen.">
-          <img src={dataUrl(chart.svg)} alt={summariseLadder(force, branch)} width={chart.width} height={chart.height} />
-        </div>
-      {/if}
-
-      <div class="eu-row">
-        <label class="eu-field size">
-          <span class="eu-visually-hidden">Size of the PNG or WebP</span>
-          <select class="eu-select" bind:value={size}>
-            {#each sizes as s (s.id)}
-              <option value={s.id}>{s.name}{s.width ? `, ${s.width} × ${s.height}` : ''}</option>
-            {/each}
-          </select>
-        </label>
-        <button type="button" class="eu-btn" data-click="bounce" onclick={() => saveChart()}><Icon icon={faDownload} /> Chart SVG</button>
-        <button type="button" class="eu-btn" data-click="bounce" onclick={() => saveChart('image/png')}><Icon icon={faDownload} /> Chart PNG</button>
-        <button type="button" class="eu-btn" data-click="bounce" onclick={() => saveChart('image/webp')}><Icon icon={faDownload} /> Chart WebP</button>
-      </div>
-
-      <ShareButtons
-        url={link ?? base}
-        {title}
-        text={`${summarise(force)} Made with ${siteName}.`}
-        description={() => describeLadder(force, branch)}
-        picture={() => svgToPicture(chart?.svg ?? '', { width: 1200, height: 630, background: palette.surface, fit: 'contain' })}
-        heading={force.nation ? `Share the ranks of ${force.nation}` : 'Share your ranks'}
-        said={{ link: link === null ? 'Link copied, but this force is too big to fit in it. Save the profile to keep it.' : 'Link copied: the whole force is in it.', description: 'Description copied: the ladder, a line a rank.' }}
-      />
-
-      <div class="eu-row">
-        <button type="button" class="eu-btn" data-click="bounce" onclick={copyWiki}><Icon icon={faCopy} /> Copy wikitext</button>
-        <button type="button" class="eu-btn" data-click="bounce" onclick={saveAll}><Icon icon={faFileZipper} /> Every insignia (.zip)</button>
-        <button type="button" class="eu-btn" data-click="bounce" onclick={() => download(toCsv(force), `${slug}-ranks.csv`, 'text/csv')}><Icon icon={faDownload} /> CSV</button>
-        <ProfileButtons profile={saved} onload={loaded} onerror={(errors) => toast(errors[0]?.message ?? 'That file isn’t a nation profile. Pick one that ends in .eurth.json.')} />
-      </div>
-      <p class="eu-help">
-        {#if link === null}
-          This force is too big for a link. Save the profile to keep it: the file holds everything.
-        {:else}
-          The link holds the whole force.
+    <div class="result">
+      <section class="eu-card" aria-labelledby="chart-title">
+        <h2 class="eu-card-title" id="chart-title"><Icon icon={faTableCells} /> {branch.name}: the ladder chart</h2>
+        {#if chart}
+          <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+          <div class="eu-scroll chart" tabindex="0" role="group" aria-label="The ladder chart. It scrolls sideways on a small screen.">
+            <img src={dataUrl(chart.svg)} alt={summariseLadder(force, branch)} width={chart.width} height={chart.height} />
+          </div>
         {/if}
-        The wikitext names a file for each insignia, and the zip holds exactly those files, so uploading them fills the table in. {force.nation ? '' : 'Name your nation to save its profile. '}Nothing
-        is kept in this browser.
-      </p>
+        <div class="eu-row">
+          <span class="eu-help">Download as</span>
+          <button type="button" class="eu-btn" data-click="bounce" onclick={() => saveChart()}><Line icon={lineDownloadOutline} /> SVG</button>
+          <button type="button" class="eu-btn" data-click="bounce" onclick={() => saveChart('image/png')}><Line icon={lineDownloadOutline} /> PNG</button>
+          <button type="button" class="eu-btn" data-click="bounce" onclick={() => saveChart('image/webp')}><Line icon={lineDownloadOutline} /> WebP</button>
+          <label class="eu-field size">
+            <span class="eu-visually-hidden">Size of the PNG or WebP</span>
+            <select class="eu-select" bind:value={size}>
+              {#each sizes as s (s.id)}
+                <option value={s.id}>{s.name}{s.width ? `, ${s.width} × ${s.height}` : ''}</option>
+              {/each}
+            </select>
+          </label>
+        </div>
+      </section>
 
       {#if notes.length}
-        <div class="notes">
-          <h3 class="eu-label">Worth a look</h3>
-          <ul>
+        <section class="eu-card" aria-labelledby="notes-title">
+          <h2 class="eu-card-title" id="notes-title"><Icon icon={faTriangleExclamation} /> Worth a look <span class="eu-count">{notes.length}</span></h2>
+          <ul class="notes">
             {#each notes as note (note.code + note.branch + note.ranks.join())}
               <li>
                 <button type="button" class="eu-btn eu-btn--quiet" onclick={() => show(note)}>{note.kind === 'problem' ? 'Check: ' : 'Tip: '}{note.text}</button>
               </li>
             {/each}
           </ul>
-        </div>
+        </section>
       {/if}
-    </section>
+
+      <!-- Two cards, as in Governmint: "Save & share" keeps the result or passes it on; "Export"
+           hands it over as text, in the formats other places take. -->
+      <section class="eu-card" aria-labelledby="share-title">
+        <h2 class="eu-card-title" id="share-title"><Icon icon={faShareNodes} /> Save &amp; share</h2>
+        <ShareButtons
+          url={link ?? base}
+          {title}
+          text={`${summarise(force)} Made with ${siteName}.`}
+          description={() => describeLadder(force, branch)}
+          markdown={() => toMarkdown(force, link ?? base)}
+          picture={() => svgToPicture(chart?.svg ?? '', { width: 1200, height: 630, background: palette.surface, fit: 'contain' })}
+          heading={force.nation ? `Share the ranks of ${force.nation}` : 'Share your ranks'}
+          said={{ link: link === null ? 'Link copied, but this force is too big to fit in it. Save the profile to keep it.' : 'Link copied: the whole force is in it.', description: 'Description copied: the ladder, a line a rank.' }}
+        >
+          <ProfileButtons profile={saved} onload={loaded} onerror={(errors) => toast(errors[0]?.message ?? 'That file isn’t a nation profile. Pick one that ends in .eurth.json.')} />
+        </ShareButtons>
+        <p class="eu-help">
+          {#if link === null}
+            This force is too big for a link, so save the profile to keep it: the file holds everything.
+          {:else}
+            The link holds the whole force, so it brings these ranks back exactly.
+          {/if}
+          The profile file carries your nation from one Eurth tool to the next{force.nation ? '' : '; name your nation to save one'}. Nothing is kept in this browser.
+        </p>
+      </section>
+
+      <section class="eu-card" aria-labelledby="export-title">
+        <h2 class="eu-card-title" id="export-title"><Icon icon={faFileExport} /> Export</h2>
+        <ExportPanel name={`${slug}-ranks`} {formats} />
+        <div class="eu-row">
+          <button type="button" class="eu-btn" data-click="bounce" onclick={saveAll}><Icon icon={faFileZipper} /> Every insignia (.zip)</button>
+          <span class="eu-help">One SVG a rank, each under the file name the wikitext points at.</span>
+        </div>
+      </section>
+    </div>
   {:else}
     <p class="eu-muted">No branches yet. Add one above, or start again.</p>
   {/if}
@@ -602,32 +671,12 @@
     gap: var(--space-5);
   }
 
-  h2 {
-    font: var(--type-subtitle);
-  }
-
-  h2.eu-label,
   h3.eu-label {
     font: var(--type-label);
   }
 
-  .top {
-    flex-direction: row;
-    flex-wrap: wrap;
-    align-items: flex-end;
-    justify-content: space-between;
-    gap: var(--space-4);
-  }
-
   .nation {
-    flex: 1 1 260px;
     max-width: 420px;
-  }
-
-  .branches {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-3);
   }
 
   .add,
@@ -642,9 +691,12 @@
     align-items: start;
   }
 
-  .ladder,
-  .insignia {
-    gap: var(--space-4);
+  .column,
+  .result {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-5);
+    min-width: 0;
   }
 
   .settings {
@@ -696,7 +748,7 @@
 
   .ranks,
   .elements,
-  .notes ul {
+  .notes {
     display: flex;
     flex-direction: column;
     gap: var(--space-2);
@@ -812,13 +864,6 @@
     text-align: center;
   }
 
-  .result {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-3);
-    min-width: 0;
-  }
-
   .chart {
     border-radius: var(--radius-md);
   }
@@ -829,12 +874,6 @@
     min-width: 720px;
     height: auto;
     border-radius: var(--radius-md);
-  }
-
-  .notes {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-2);
   }
 
   .notes .eu-btn {
@@ -849,18 +888,21 @@
     .work {
       grid-template-columns: minmax(0, 1fr);
     }
-
-    /* On a small screen the insignia comes first: it is what the visitor came for. */
-    .insignia {
-      order: -1;
-    }
   }
 
   @media (max-width: 560px) {
     .settings {
       grid-template-columns: minmax(0, 1fr);
     }
+  }
 
+  /* The ladder's rows follow the room their card has, not the screen: beside the insignia on a
+     middling screen the card is as narrow as a phone. */
+  .ladder {
+    container-type: inline-size;
+  }
+
+  @container (max-width: 560px) {
     .head {
       display: none;
     }

@@ -6,10 +6,11 @@ Three parts: what comes next, what each release added (newest first), and what's
 
 ## Where to pick up
 
-**15 November 2026.** Version 0.1.0 is built: the engine, the four pages and the builder, with every export. Check, build, tests (126) and the accessibility check all pass locally. Nothing is deployed, and nothing will be until the launch workflow runs on 19 December. The next step is the first item under "Next".
+**28 November 2026.** Version 0.2.0 is built against @eurth/style 1.11.0 and its handbook: everything the suite asks of a tool is in place, and the shared tests' "Adopted" checks pass. Check (types, pages and components), build, tests (146), the accessibility check and the smoke test all pass locally. Nothing is deployed, and nothing will be until the launch workflow runs on 19 December. The next step is the first item under "Next".
 
 Worth knowing before you start:
 
+- @eurth/style and its handbook change often, and the nightly run moves the lock file. Before anything else: `git pull`, `npm ci`, then read `node_modules/@eurth/style/roadmap.md` and `HANDBOOK.md` for duties added since 1.11.0.
 - Astro needs Node 22.23 or later. On Stijn's machine the default Node is older; `export PATH=/opt/homebrew/opt/node@26/bin:$PATH` first.
 - `npm test` reads `dist/`, so run `npm run build` before it.
 
@@ -17,13 +18,13 @@ Worth knowing before you start:
 
 ### Before the door opens
 
-1. **Look at the Lighthouse numbers.** CI runs Lighthouse on `main`; it hasn't been looked at yet. The start page carries the ladder's pictures in its HTML (about 28 KB gzipped), which should be fine, but check.
-2. **Try it by hand on a phone and with a screen reader.** The automated checks pass; nobody has used it yet.
-3. **Propose Rank's extra keys to @eurth/profile**, so the schema describes them: on each rank `code`, `grade` and `abbr`; on the section `format` and `design`. The schema allows them already, so nothing is blocked.
-4. **Stijn's two questions** (neither blocks the launch):
+1. **Try it by hand on a phone and with a screen reader.** The automated checks pass; nobody has used it yet.
+2. **Propose Rank's extra keys to @eurth/profile**, so the schema describes them: on each rank `code`, `grade` and `abbr`; on the section `format` and `design`. The schema allows them already, so nothing is blocked.
+3. **Stijn's three questions** (none blocks the launch):
    - The wiki export is a plain wikitable per branch and one comparison table. If IIWiki has rank templates you would rather fill, say which.
    - The templates are "in the pattern of" (Commonwealth, American, Continental, Eastern) with invented nations and our own drawings. Say so if you want named real armies instead.
-5. **Launch**: the workflow starts at 22:30 UTC on 19 December. If it hasn't started by 22:45 UTC, start it by hand. After the door, delete `launch.yml`.
+   - The devices (pip, star, crown, wreath) are drawn in code, as the brief asks ("SVG of our own"). For Arms you preferred real art from Wikimedia Commons over drawn animals. These are plain geometric shapes, but say so if you want the crown and wreath taken from Commons too.
+4. **Launch**: the workflow starts at 22:30 UTC on 19 December. If it hasn't started by 22:45 UTC, start it by hand. After the door, delete `launch.yml`.
 
 ### After launch
 
@@ -33,6 +34,22 @@ Worth knowing before you start:
 - Rank on headgear and on the chest, for forces that wear it there.
 
 ## Releases
+
+### 0.2.0, 28 November 2026 (built, not yet live)
+
+Brought in line with the handbook of @eurth/style 1.11.0, which had gained duties for every tool since 0.1.0.
+
+- **A mark of its own**: a shoulder board in eurth-blue carrying the yurt, with a gold button and two gold bars. In front of the name on every page, as the favicon and home-screen icon, and on the sharing image.
+- **Random**: a whole force out of the hat. Each service takes its ladder from one of the templates, picked separately, with cloth, metal and piping rolled too. It asks once before it replaces work. Start again and Remove branch now look risky and say what goes.
+- **Sections**: the builder is four numbered cards (the nation and its branches; cloth and metal; the ladder; the insignia), then the ladder chart, "Save & share" and "Export", each under a heading with an icon.
+- **Save & share**: Copy link, Share, Copy picture, Copy description and Copy Markdown, with the profile's Load and Save in the same row.
+- **Export**: the ladders as Markdown (new, for the forum), wikitext, CSV and JSON (new), to read, copy or download; the zip of every insignia sits with it.
+- **Download as**: a picture's SVG, PNG and WebP sit beside the picture. A WebP that a browser hands back as a PNG is named for what it is.
+- **Illustrated pages**: the guide, the glossary and the templates open with the suite's page head. The guide has a contents column, eight figures that each open in the builder, and a closing panel. 22 glossary terms carry a picture of a rank that shows them. Each template is a tile with a poster of its insignia.
+- **Drawings**: devices are a quarter larger on their cloth, and the wreath is redrawn as laurel with pointed leaves.
+- **The ladder's rows** follow the width of their card, so names are no longer squeezed beside the insignia on a middling screen.
+- **With thanks**: two lines of Rank's own in the footer.
+- `npm run check` now checks the Svelte components too, and `npm run smoke` runs the suite's smoke test.
 
 ### 0.1.0, 15 November 2026 (built, not yet live)
 
