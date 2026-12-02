@@ -8,6 +8,8 @@ Three parts: what comes next, what each release added (newest first), and what's
 
 **28 November 2026.** Version 0.2.2 is built against @eurth/style 1.11.0 and its handbook: everything the suite asks of a tool is in place, and the shared tests' "Adopted" checks pass. Check (types, pages and components), build, tests, the accessibility check and the smoke test all pass locally, and CI is green with Lighthouse. Nothing is deployed, and nothing will be until the launch workflow runs on 19 December. The three open questions are settled (see 0.2.1 and "Not planned"), and Rank's fields are in @eurth/profile's schema (eurth-org/eurth-profile#5, merged on 28 November, for its next release). The next step is the first item under "Next".
 
+**2 December 2026.** Version 0.2.3, on @eurth/style 1.15.1, gives the suite's About window Rank's own words (see the release below). Nothing else moved: the next step is still the first item under "Next".
+
 Worth knowing before you start:
 
 - @eurth/style and its handbook change often, and the nightly run moves the lock file. Before anything else: `git pull`, `npm ci`, then read `node_modules/@eurth/style/roadmap.md` and `HANDBOOK.md` for duties added since 1.11.0.
@@ -29,6 +31,11 @@ Worth knowing before you start:
 - Rank on headgear and on the chest, for forces that wear it there.
 
 ## Releases
+
+### 0.2.3, 2 December 2026 (built, not yet live)
+
+- **About, in Rank's own words.** @eurth/style 1.15.0 gives every page an About window (the About pill, the "?" button on the name's line and the ? key). This release takes the package from 1.13.0 to 1.15.1, so the window arrives here. Left alone, Rank's search description would stand in for what it does; `about` in `eurth.config.mjs` says it instead, in two paragraphs: what you set and what Rank draws, then how to begin and what it checks.
+- **No shortcuts to list.** Rank listens for no keys of its own, so it has no `keys`, and About shows only the suite's two.
 
 ### 0.2.2, 28 November 2026 (built, not yet live)
 
