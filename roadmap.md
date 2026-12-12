@@ -18,6 +18,7 @@ Worth knowing before you start:
 
 ## Next
 
+- **The launch holds its own door (5 December 2026).** GitHub starts scheduled runs hours late, so `launch.yml` is now scheduled every half hour from noon on 18 December to noon on 20 December, and the suite's doorkeeper (`@eurth/style` 1.16.0) lets the first run that arrives hold the door and open it at 00:00 on the minute. Nothing to do by hand on the night. Still to do once: a rehearsal, `gh workflow run launch.yml -f rehearsal=+4`, which walks the whole path with a pretend door and deploys nothing.
 ### Before the door opens
 
 1. **Try it by hand on a phone and with a screen reader.** The automated checks pass; nobody has used it yet.
